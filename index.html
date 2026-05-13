@@ -1,0 +1,1369 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>みつき一問一答 | 2級建築士</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap');
+:root {
+  --bg:     #0a0a0f;
+  --surf:   #12121a;
+  --surf2:  #1a1a26;
+  --border: #2a2a3e;
+  --acc:    #c084fc;
+  --acc2:   #7c3aed;
+  --ok:     #34d399;
+  --ng:     #f87171;
+  --warn:   #fbbf24;
+  --delta:  #fb923c;
+  --text:   #f0f0ff;
+  --muted:  #8888aa;
+  --r:      14px;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;}
+
+/* ── LOADER ── */
+#screen-load{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:100vh;padding:24px;gap:20px;
+  background:radial-gradient(ellipse at 30% 20%, rgba(124,58,237,.15) 0%, transparent 60%),
+             radial-gradient(ellipse at 70% 80%, rgba(192,132,252,.08) 0%, transparent 60%);
+}
+.logo{font-size:1.8rem;font-weight:900;letter-spacing:-1px;text-align:center;}
+.logo .accent{color:var(--acc);}
+.logo .sub{display:block;font-size:.75rem;font-weight:400;color:var(--muted);margin-top:4px;letter-spacing:2px;}
+.load-card{
+  background:var(--surf);border:2px dashed var(--border);border-radius:var(--r);
+  padding:36px 32px;text-align:center;cursor:pointer;transition:all .2s;
+  max-width:400px;width:100%;
+}
+.load-card:hover{border-color:var(--acc);box-shadow:0 0 30px rgba(192,132,252,.15);}
+.load-icon{font-size:3rem;margin-bottom:12px;}
+.load-card h2{font-size:1rem;margin-bottom:8px;}
+.load-card p{color:var(--muted);font-size:.82rem;line-height:1.6;}
+#file-input{display:none;}
+
+/* ── BUTTONS ── */
+.btn{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:10px 22px;border-radius:10px;border:none;cursor:pointer;
+  font-size:.88rem;font-weight:700;transition:all .15s;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.btn-acc{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;}
+.btn-acc:hover{opacity:.9;transform:translateY(-1px);}
+.btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--border);}
+.btn-ghost:hover{border-color:var(--acc);color:var(--acc);}
+.load-gas-btn{
+  display:inline-flex;align-items:center;gap:6px;margin-top:14px;
+  background:rgba(192,132,252,.12);border:1px solid var(--acc);
+  border-radius:10px;color:var(--acc);padding:8px 18px;
+  font-size:.85rem;font-weight:700;cursor:pointer;transition:all .15s;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.load-gas-btn:hover{background:rgba(192,132,252,.22);}
+.load-gas-status{font-size:.78rem;color:var(--muted);margin-top:8px;}
+
+/* ── APP ── */
+#screen-app{display:none;flex-direction:column;min-height:100vh;}
+
+/* Header */
+.header{
+  position:sticky;top:0;z-index:100;
+  background:rgba(10,10,15,.95);backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);
+  padding:8px 14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+}
+.header-logo{font-size:.9rem;font-weight:900;white-space:nowrap;}
+.header-logo .accent{color:var(--acc);}
+.header-stats{display:flex;gap:5px;flex:1;flex-wrap:wrap;align-items:center;}
+.stat-chip{
+  display:flex;align-items:center;gap:3px;
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:20px;padding:3px 9px;font-size:.72rem;white-space:nowrap;
+}
+.stat-chip b{color:var(--acc);}
+.stat-chip.dc b{color:var(--delta);}
+.sync-btn{
+  background:none;border:1px solid var(--border);border-radius:20px;
+  color:var(--muted);padding:3px 9px;font-size:.72rem;cursor:pointer;
+  display:flex;align-items:center;gap:4px;white-space:nowrap;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.sync-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);display:inline-block;}
+.sync-dot.ok{background:var(--ok);}
+.sync-dot.err{background:var(--ng);}
+.sync-dot.busy{background:var(--warn);animation:pulse .7s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.2}}
+.settings-btn{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:2px 5px;}
+.countdown{
+  margin-left:auto;
+  background:linear-gradient(135deg,var(--acc2),#4f46e5);
+  border-radius:20px;padding:3px 10px;font-size:.72rem;font-weight:700;white-space:nowrap;
+}
+
+/* Tabs */
+.tab-bar{
+  display:flex;gap:2px;padding:10px 14px 0;
+  border-bottom:1px solid var(--border);background:var(--surf);
+  overflow-x:auto;-webkit-overflow-scrolling:touch;
+}
+.tab{
+  padding:8px 14px;border-radius:8px 8px 0 0;border:none;
+  background:transparent;color:var(--muted);cursor:pointer;
+  font-size:.83rem;font-weight:700;border-bottom:2px solid transparent;
+  transition:all .15s;white-space:nowrap;flex-shrink:0;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.tab.active{color:var(--acc);border-bottom-color:var(--acc);background:rgba(192,132,252,.07);}
+.tab:hover:not(.active){color:var(--text);}
+
+/* Content */
+.content{flex:1;padding:14px;max-width:720px;margin:0 auto;width:100%;}
+
+/* Filter bar */
+.filter-bar{
+  display:flex;gap:8px;flex-wrap:wrap;align-items:center;
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:var(--r);padding:10px 14px;margin-bottom:14px;
+}
+.filter-bar label{font-size:.78rem;color:var(--muted);white-space:nowrap;}
+select{
+  background:var(--surf2);border:1px solid var(--border);color:var(--text);
+  border-radius:8px;padding:5px 8px;font-size:.82rem;cursor:pointer;
+  font-family:'Noto Sans JP',sans-serif;
+}
+select:focus{outline:none;border-color:var(--acc);}
+.chip{
+  padding:4px 12px;border-radius:20px;border:1px solid var(--border);
+  background:transparent;color:var(--muted);cursor:pointer;font-size:.78rem;
+  transition:all .15s;font-family:'Noto Sans JP',sans-serif;
+}
+.chip.active{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700;}
+.chip:hover:not(.active){border-color:var(--acc);color:var(--acc);}
+
+/* Session */
+.session-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.session-dots{display:flex;gap:6px;align-items:center;}
+.dot{width:28px;height:7px;border-radius:4px;background:var(--border);transition:all .3s;}
+.dot.cur{background:var(--acc);width:38px;}
+.dot.ok{background:var(--ok);}
+.dot.ng{background:var(--ng);}
+.dot.dl{background:var(--delta);}
+.sess-lbl{font-size:.78rem;color:var(--muted);}
+
+/* Question Card */
+.q-card{
+  background:var(--surf);border:1px solid var(--border);border-radius:var(--r);
+  padding:20px;margin-bottom:12px;
+  box-shadow:0 4px 24px rgba(0,0,0,.3);
+}
+.q-card-hdr{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-bottom:14px;}
+.badge{font-size:.68rem;font-weight:700;border-radius:5px;padding:2px 7px;white-space:nowrap;}
+.bm{background:rgba(192,132,252,.2);color:var(--acc);}
+.bp{background:rgba(56,189,248,.2);color:#38bdf8;}
+.bl{background:rgba(251,191,36,.2);color:#fbbf24;}
+.bs{background:rgba(168,85,247,.2);color:#c084fc;}
+.bc{background:rgba(34,197,94,.2);color:#22c55e;}
+.bd{background:rgba(251,146,60,.2);color:var(--delta);}
+.q-unit{font-size:.72rem;color:var(--muted);}
+.q-body{font-size:1rem;line-height:1.9;font-weight:500;}
+
+/* Options - ○×大きめ */
+.options{display:flex;gap:12px;margin-top:18px;}
+.option{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  background:var(--surf2);border:2px solid var(--border);border-radius:14px;
+  padding:20px 10px;cursor:pointer;transition:all .2s;
+  -webkit-tap-highlight-color:transparent;min-height:90px;
+}
+.option:hover:not(.disabled){border-color:var(--acc);background:rgba(192,132,252,.08);transform:translateY(-2px);}
+.option:active:not(.disabled){transform:scale(.97);}
+.option.sel{border-color:var(--acc);background:rgba(192,132,252,.12);}
+.option.c-opt{border-color:var(--ok)!important;background:rgba(52,211,153,.12)!important;}
+.option.w-opt{border-color:var(--ng)!important;background:rgba(248,113,113,.1)!important;}
+.option.disabled{cursor:default;}
+.opt-mark{font-size:2rem;line-height:1;}
+.opt-txt{font-size:.8rem;color:var(--muted);}
+.option.sel .opt-txt{color:var(--acc);}
+.option.c-opt .opt-txt{color:var(--ok);}
+.option.w-opt .opt-txt{color:var(--ng);}
+
+/* Result */
+.rbanner{border-radius:12px;padding:14px 16px;margin-bottom:12px;display:flex;gap:12px;align-items:center;}
+.rbanner.rok{background:rgba(52,211,153,.1);border:1px solid var(--ok);}
+.rbanner.rng{background:rgba(248,113,113,.08);border:1px solid var(--ng);}
+.ricon{font-size:2rem;line-height:1;flex-shrink:0;}
+.rtxt h3{font-size:1rem;margin-bottom:2px;}
+.rtxt p{font-size:.8rem;color:var(--muted);}
+
+/* Delta */
+.delta-sec{
+  display:flex;align-items:center;gap:10px;margin-bottom:10px;
+  background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:11px 15px;
+}
+.delta-lbl{font-size:.78rem;color:var(--muted);flex:1;}
+.delta-btn{
+  padding:6px 14px;border-radius:8px;border:2px solid var(--border);
+  background:transparent;color:var(--muted);cursor:pointer;font-size:.83rem;font-weight:700;
+  transition:all .2s;font-family:'Noto Sans JP',sans-serif;
+}
+.delta-btn.on{background:rgba(251,146,60,.15);color:var(--delta);border-color:var(--delta);}
+
+/* Note */
+.note-sec{margin-bottom:10px;}
+.note-tog{
+  width:100%;text-align:left;padding:10px 15px;
+  background:var(--surf);border:1px solid var(--border);border-radius:10px;
+  color:var(--muted);cursor:pointer;font-size:.78rem;
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.note-tog:hover{border-color:var(--acc);color:var(--text);}
+.note-tog.has-note{color:var(--text);border-color:rgba(192,132,252,.4);}
+.note-body{display:none;border:1px solid var(--border);border-top:none;border-radius:0 0 10px 10px;padding:10px;}
+.note-body.open{display:block;}
+.note-body textarea{
+  width:100%;background:var(--surf2);border:1px solid var(--border);
+  border-radius:8px;color:var(--text);font-size:.83rem;line-height:1.6;
+  padding:9px 11px;resize:vertical;min-height:75px;font-family:'Noto Sans JP',sans-serif;
+}
+.note-body textarea:focus{outline:none;border-color:var(--acc);}
+.note-saved{font-size:.72rem;color:var(--ok);margin-top:4px;display:none;}
+
+/* Explanation */
+.expl{background:var(--surf2);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden;}
+.expl-tog{
+  width:100%;text-align:left;padding:11px 15px;background:none;border:none;
+  color:var(--text);cursor:pointer;font-size:.83rem;display:flex;justify-content:space-between;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.expl-tog:hover{background:rgba(255,255,255,.03);}
+.expl-body{padding:13px 15px;border-top:1px solid var(--border);font-size:.8rem;line-height:1.8;color:var(--muted);display:none;}
+.expl-body.open{display:block;}
+
+/* Action bar */
+.action-bar{display:flex;gap:8px;justify-content:flex-end;margin-bottom:12px;}
+
+/* Session end */
+#session-end{display:none;text-align:center;padding:24px 0;}
+.se-score{font-size:3rem;font-weight:900;margin:12px 0 3px;}
+.se-lbl{font-size:.87rem;color:var(--muted);margin-bottom:20px;}
+.se-cards{display:flex;flex-direction:column;gap:7px;margin-bottom:20px;text-align:left;}
+.se-card{
+  display:flex;align-items:center;gap:9px;
+  background:var(--surf);border:1px solid var(--border);border-radius:10px;padding:9px 13px;font-size:.8rem;
+}
+.se-icon{font-size:1.3rem;flex-shrink:0;}
+.se-info{flex:1;}
+.se-meta{font-size:.72rem;color:var(--muted);}
+.se-res{font-size:.88rem;font-weight:700;white-space:nowrap;}
+.se-res.ok{color:var(--ok);}
+.se-res.ng{color:var(--ng);}
+.se-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;}
+
+/* List */
+.q-list{display:flex;flex-direction:column;gap:7px;}
+.q-row{
+  background:var(--surf);border:1px solid var(--border);border-radius:var(--r);
+  padding:12px 14px;cursor:pointer;transition:all .15s;display:flex;gap:9px;align-items:flex-start;
+}
+.q-row:hover{border-color:var(--acc);background:var(--surf2);}
+.q-row.ok-row{border-left:3px solid var(--ok);}
+.q-row.ng-row{border-left:3px solid var(--ng);}
+.q-row.dl-row{border-left:3px solid var(--delta);}
+.q-num{font-size:.72rem;color:var(--muted);white-space:nowrap;min-width:60px;}
+.q-txt{font-size:.83rem;line-height:1.5;flex:1;}
+
+/* Dashboard */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;margin-bottom:18px;}
+.dash-card{background:var(--surf);border:1px solid var(--border);border-radius:var(--r);padding:14px;text-align:center;}
+.dash-card .big{font-size:1.8rem;font-weight:900;color:var(--acc);}
+.dash-card .big.dc{color:var(--delta);}
+.dash-card .lbl{font-size:.72rem;color:var(--muted);margin-top:3px;}
+.sbar-row{margin-bottom:11px;}
+.sbar-lbl{display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:5px;}
+.sbar{height:8px;background:var(--border);border-radius:4px;overflow:hidden;}
+.sbar-fill{height:100%;border-radius:4px;transition:width .6s;background:linear-gradient(90deg,var(--acc),var(--acc2));}
+
+/* Unit list */
+.unit-group{margin-bottom:10px;border:1px solid var(--border);border-radius:var(--r);overflow:hidden;}
+.unit-group-title{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:.88rem;font-weight:700;padding:12px 15px;
+  background:var(--surf);cursor:pointer;user-select:none;
+}
+.unit-group-title:hover{background:var(--surf2);}
+.unit-group-body{display:none;padding:8px 10px 10px;}
+.unit-group-body.open{display:block;}
+.unit-item{
+  display:flex;align-items:center;gap:10px;
+  background:var(--bg);border:1px solid var(--border);border-radius:8px;
+  padding:10px 12px;margin-bottom:5px;cursor:pointer;transition:all .15s;
+}
+.unit-item:last-child{margin-bottom:0;}
+.unit-item:hover{border-color:var(--acc);background:rgba(192,132,252,.06);}
+.unit-name{font-size:.83rem;flex:1;line-height:1.4;}
+.unit-stats{text-align:right;flex-shrink:0;}
+.unit-cnt{font-size:.7rem;color:var(--muted);}
+.unit-acc{font-size:.78rem;font-weight:700;}
+.unit-bar{height:4px;background:var(--border);border-radius:2px;margin-top:3px;min-width:56px;}
+.unit-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));}
+
+/* Mode banner */
+.mode-banner{
+  background:rgba(192,132,252,.1);border:1px solid rgba(192,132,252,.3);
+  border-radius:10px;padding:9px 13px;font-size:.8rem;color:var(--acc);
+  margin-bottom:12px;display:flex;align-items:center;gap:7px;
+}
+
+/* Modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,.7);
+  z-index:300;display:none;align-items:center;justify-content:center;padding:16px;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  background:var(--surf);border:1px solid var(--border);
+  border-radius:16px;padding:24px;width:100%;max-width:460px;
+}
+.modal h2{font-size:1rem;margin-bottom:18px;}
+.mfield{margin-bottom:14px;}
+.mfield label{display:block;font-size:.78rem;color:var(--muted);margin-bottom:5px;}
+.mfield input{
+  width:100%;background:var(--bg);border:1px solid var(--border);
+  border-radius:8px;padding:8px 12px;color:var(--text);font-size:.82rem;
+  font-family:'Noto Sans JP',sans-serif;
+}
+.mfield input:focus{outline:none;border-color:var(--acc);}
+.mfield small{display:block;font-size:.7rem;color:var(--muted);margin-top:4px;}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;}
+.modal-msg{font-size:.8rem;margin-top:10px;min-height:18px;}
+
+/* Combo toast */
+.combo-toast{
+  position:fixed;top:65px;left:50%;transform:translateX(-50%);
+  background:linear-gradient(135deg,var(--acc),var(--acc2));
+  color:#fff;padding:9px 20px;border-radius:30px;
+  font-size:.95rem;font-weight:700;box-shadow:0 8px 30px rgba(0,0,0,.4);
+  opacity:0;pointer-events:none;transition:opacity .3s;z-index:999;
+}
+.combo-toast.show{opacity:1;}
+
+/* Misc */
+.empty{text-align:center;padding:50px 20px;color:var(--muted);}
+.empty-icon{font-size:2.5rem;margin-bottom:10px;}
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px;}
+
+@media(max-width:600px){
+  .content{padding:10px;}
+  .q-card{padding:15px;}
+  .header{padding:7px 10px;}
+  .dash-grid{grid-template-columns:repeat(2,1fr);}
+  .opt-mark{font-size:1.6rem;}
+}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="screen-load">
+  <div class="logo">
+    🎬 <span class="accent">みつき</span>一問一答
+    <span class="sub">2級建築士 学科対策</span>
+  </div>
+  <div class="load-card" id="drop-zone">
+    <div class="load-icon">📂</div>
+    <h2>CSVファイルを読み込む</h2>
+    <p style="margin-bottom:14px">questions_mitsuki_*.csv をドラッグ＆ドロップ<br>または下のボタンから選択</p>
+    <button class="btn btn-acc" onclick="document.getElementById('file-input').click()">
+      📁 CSVを選択
+    </button>
+    <input type="file" id="file-input" accept=".csv">
+    <div id="gas-load-area" style="display:none;margin-top:12px;text-align:center">
+      <div style="margin:8px 0;font-size:.75rem;color:var(--muted)">── または ──</div>
+      <button class="load-gas-btn" onclick="autoLoadFromGas()">☁️ Googleドライブから自動読み込み</button>
+      <div class="load-gas-status" id="gas-load-status"></div>
+    </div>
+    <p style="margin-top:12px;font-size:.72rem;color:#3a3a55">ファイル例: <code>questions_mitsuki_施工_鉄骨工事.csv</code></p>
+  </div>
+  <p style="color:#3a3a55;font-size:.75rem">データはブラウザ内のみで処理。外部送信なし。</p>
+  <button class="sync-btn" style="margin-top:6px" onclick="openSettings()">⚙️ Google同期設定</button>
+</div>
+
+<!-- APP -->
+<div id="screen-app">
+  <div class="header">
+    <div class="header-logo">🎬 <span class="accent">みつき</span></div>
+    <div class="header-stats">
+      <div class="stat-chip">📚 <b id="h-total">0</b></div>
+      <div class="stat-chip">✅ <b id="h-done">0</b></div>
+      <div class="stat-chip">🎯 <b id="h-acc">-</b></div>
+      <div class="stat-chip dc">△ <b id="h-delta">0</b></div>
+      <div class="stat-chip">🔥 <b id="h-streak">0</b></div>
+    </div>
+    <button class="sync-btn" id="sync-btn" onclick="manualSync()">
+      <span class="sync-dot" id="sync-dot"></span><span id="sync-lbl">同期</span>
+    </button>
+    <button class="settings-btn" onclick="openSettings()">⚙️</button>
+    <div class="countdown" id="cd-badge">計算中...</div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('list')" id="tab-list">📋 一覧</button>
+    <button class="tab" onclick="switchTab('quiz')" id="tab-quiz">🎯 5問クイズ</button>
+    <button class="tab" onclick="switchTab('weak')" id="tab-weak">△ 弱点</button>
+    <button class="tab" onclick="switchTab('dash')" id="tab-dash">📊 分析</button>
+    <button class="tab" onclick="switchTab('unit')" id="tab-unit">🎬 単元別</button>
+  </div>
+
+  <div class="content">
+    <div class="filter-bar" id="filter-bar">
+      <label>科目：</label>
+      <div class="subject-chips">
+        <button class="chip active" onclick="setSubj(this,'')">すべて</button>
+        <button class="chip" onclick="setSubj(this,'計画')">🏛 計画</button>
+        <button class="chip" onclick="setSubj(this,'法規')">⚖️ 法規</button>
+        <button class="chip" onclick="setSubj(this,'構造')">🏗 構造</button>
+        <button class="chip" onclick="setSubj(this,'施工')">🔨 施工</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <label>単元：</label>
+        <select id="unit-sel" onchange="setUnitFilter(this.value)"><option value="">すべて</option></select>
+      </div>
+      <button class="btn btn-ghost" style="margin-left:auto;font-size:.75rem;padding:5px 10px" onclick="resetFilters()">🔄</button>
+    </div>
+
+    <!-- LIST -->
+    <div id="view-list"><div id="q-list" class="q-list"></div></div>
+
+    <!-- QUIZ -->
+    <div id="view-quiz" style="display:none">
+      <div id="mode-banner"></div>
+      <div class="session-hdr" id="sess-hdr">
+        <div class="session-dots" id="sess-dots"></div>
+        <span class="sess-lbl" id="sess-lbl"></span>
+      </div>
+      <div class="q-card" id="q-card">
+        <div class="q-card-hdr" id="q-hdr"></div>
+        <div class="q-body" id="q-body"></div>
+        <div class="options" id="opts"></div>
+        <div style="text-align:right;margin-top:10px">
+          <button id="btn-skip" onclick="skipQ()" style="background:none;border:1px solid rgba(136,136,170,.3);color:var(--muted);font-size:.78rem;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:'Noto Sans JP',sans-serif">スキップ →</button>
+        </div>
+      </div>
+      <div id="after-ans" style="display:none">
+        <div id="result-wrap"></div>
+        <div class="delta-sec">
+          <span class="delta-lbl">理解不十分・運で正解・なんとなく外した</span>
+          <button class="delta-btn" id="delta-btn" onclick="toggleDelta()">△ 自信なし</button>
+        </div>
+        <div class="note-sec">
+          <button class="note-tog" id="note-tog" onclick="toggleNote()">
+            <span id="note-lbl">📝 メモ（任意）</span><span id="note-arrow">▼</span>
+          </button>
+          <div class="note-body" id="note-body">
+            <textarea id="note-ta" placeholder="ポイント・間違えた理由など..." onblur="saveNote()"></textarea>
+            <div class="note-saved" id="note-saved">保存しました ✓</div>
+          </div>
+        </div>
+        <div id="expl-wrap"></div>
+        <div class="action-bar">
+          <button class="btn btn-acc" id="btn-next" onclick="nextQ()">次の問題 →</button>
+        </div>
+      </div>
+      <div id="session-end">
+        <div style="font-size:2.5rem">🎉</div>
+        <div class="se-score" id="se-score"></div>
+        <div class="se-lbl" id="se-lbl-el"></div>
+        <div class="se-cards" id="se-cards"></div>
+        <div class="se-actions">
+          <button class="btn btn-acc" onclick="sessType='normal';startSess()">🔄 次の5問</button>
+          <button class="btn btn-ghost" onclick="switchTab('list')">📋 一覧</button>
+          <button class="btn btn-ghost" onclick="switchTab('dash')">📊 分析</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASH -->
+    <div id="view-dash" style="display:none">
+      <div id="today-card" style="background:rgba(192,132,252,.08);border:1px solid rgba(192,132,252,.25);border-radius:14px;padding:14px 16px;margin-bottom:14px;"></div>
+      <div id="last-q-card"></div>
+      <div class="dash-grid" id="dash-grid"></div>
+      <h3 style="margin-bottom:10px;font-size:.88rem;color:var(--muted)">科目別 正答率・進捗</h3>
+      <div id="subj-bars"></div>
+      <h3 style="margin:16px 0 9px;font-size:.88rem;color:var(--muted)">単元別 正答率・進捗</h3>
+      <div id="unit-bars"></div>
+    </div>
+
+    <!-- UNIT -->
+    <div id="view-unit" style="display:none"></div>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-overlay" id="settings-modal" onclick="if(event.target===this)closeSettings()">
+  <div class="modal">
+    <h2>⚙️ Google同期設定</h2>
+    <div class="mfield">
+      <label>GAS デプロイURL <span style="color:var(--ng)">*</span></label>
+      <input type="url" id="set-gas-url" placeholder="https://script.google.com/macros/s/..." autocomplete="off">
+      <small>Google Apps Script をウェブアプリとしてデプロイしたURL</small>
+    </div>
+    <div class="mfield">
+      <label>CSVファイルID（任意）</label>
+      <input type="text" id="set-csv-id" placeholder="GoogleドライブのCSVファイルID" autocomplete="off">
+      <small>設定しておくと次回から☁️ボタン1クリックで自動読み込み</small>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeSettings()">キャンセル</button>
+      <button class="btn btn-ghost" onclick="testGas()">🔌 接続テスト</button>
+      <button class="btn btn-acc" onclick="saveSettings()">保存して同期</button>
+    </div>
+    <div class="modal-msg" id="settings-msg"></div>
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+      <p style="font-size:.75rem;color:var(--muted);margin-bottom:8px">📤 データ操作</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-ghost" style="font-size:.75rem;padding:6px 12px" onclick="manualSync()">☁️ 今すぐ同期</button>
+        <button class="btn btn-ghost" style="font-size:.75rem;padding:6px 12px" onclick="loadFromGas()">⬇️ Driveから復元</button>
+        <button class="btn btn-ghost" style="font-size:.75rem;padding:6px 12px;color:var(--ng);border-color:var(--ng)" onclick="doReset()">🗑 リセット</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="combo-toast" id="combo-toast"></div>
+
+<script>
+// =====================================================================
+// CONSTANTS
+// =====================================================================
+const EXAM = new Date('2026-07-05');
+const N    = 5;
+
+// =====================================================================
+// STATE
+// =====================================================================
+let questions=[], fSubj='', fUnit='';
+let activeTab='list', sessType='normal';
+let sess={qs:[],idx:0,res:[],done:false};
+let answered=false, deltaOn=false, noteOpen=false, selOpt=0;
+let gasUrl=localStorage.getItem('mk_gas_url')||'';
+let syncTimer=null;
+const unitGroupOpen={};
+
+// =====================================================================
+// STORAGE
+// =====================================================================
+function getProg(){try{return JSON.parse(localStorage.getItem('mk_prog')||'{}');}catch{return{};}}
+function saveProg(p){localStorage.setItem('mk_prog',JSON.stringify(p));}
+function addAtt(e){
+  const a=JSON.parse(localStorage.getItem('mk_att')||'[]');
+  a.push(e);if(a.length>3000)a.splice(0,a.length-3000);
+  localStorage.setItem('mk_att',JSON.stringify(a));
+}
+function getDay(){
+  const td=new Date().toLocaleDateString('ja');
+  const s=JSON.parse(localStorage.getItem('mk_day')||'{}');
+  return s.date===td?s:{date:td,cor:0,tot:0,streak:0};
+}
+function saveDay(s){localStorage.setItem('mk_day',JSON.stringify(s));}
+
+// =====================================================================
+// CSV
+// =====================================================================
+document.getElementById('file-input').addEventListener('change',e=>loadCSV(e.target.files[0]));
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.style.borderColor='var(--acc)';});
+dz.addEventListener('dragleave',()=>{dz.style.borderColor='';});
+dz.addEventListener('drop',e=>{e.preventDefault();dz.style.borderColor='';loadCSV(e.dataTransfer.files[0]);});
+
+function loadCSV(file){
+  if(!file)return;
+  Papa.parse(file,{
+    header:true,skipEmptyLines:true,
+    complete:r=>{
+      questions=r.data.filter(q=>q['問題文']);
+      if(!questions.length){alert('問題データが読み込めませんでした。');return;}
+      init();
+    },
+    error:e=>alert('CSV読み込みエラー: '+e.message)
+  });
+}
+
+// =====================================================================
+// INIT
+// =====================================================================
+function init(){
+  document.getElementById('screen-load').style.display='none';
+  document.getElementById('screen-app').style.display='flex';
+  populateUnitSel();
+  updateCd();setInterval(updateCd,60000);
+  renderList();updateHdr();renderDash();
+  if(gasUrl){
+    const ga=document.getElementById('gas-load-area');
+    if(ga)ga.style.display='';
+    loadFromGas().then(()=>{updateHdr();renderList();renderDash();});
+  }
+}
+
+function populateUnitSel(){
+  const sel=document.getElementById('unit-sel');
+  sel.innerHTML='<option value="">すべて</option>';
+  const units=[...new Set(questions.map(q=>q['単元']||'').filter(Boolean))].sort();
+  units.forEach(u=>{const o=document.createElement('option');o.value=u;o.textContent=u.replace(/【.*?】/,'');sel.appendChild(o);});
+}
+
+function updateCd(){
+  const d=Math.ceil((EXAM-new Date())/86400000);
+  document.getElementById('cd-badge').textContent=`試験まで ${d}日`;
+}
+
+// =====================================================================
+// GAS
+// =====================================================================
+function setSyncDot(s){
+  const dot=document.getElementById('sync-dot'),lbl=document.getElementById('sync-lbl');
+  if(!dot)return;
+  dot.className='sync-dot'+(s?' '+s:'');
+  if(lbl)lbl.textContent=s==='busy'?'同期中':s==='ok'?'同期済':s==='err'?'エラー':'同期';
+}
+async function gasGet(action){
+  if(!gasUrl)return null;
+  const r=await fetch(gasUrl+'?action='+action+'&mode=mitsuki',{redirect:'follow'});
+  return r.json();
+}
+async function gasPost(body){
+  if(!gasUrl)return null;
+  const r=await fetch(gasUrl,{method:'POST',body:JSON.stringify({...body,mode:'mitsuki'}),redirect:'follow'});
+  return r.json();
+}
+async function syncToGas(){
+  if(!gasUrl)return;
+  setSyncDot('busy');
+  try{
+    const res=await gasPost({
+      action:'save',
+      progress:JSON.parse(localStorage.getItem('mk_prog')||'{}'),
+      attempts:JSON.parse(localStorage.getItem('mk_att')||'[]'),
+      day:JSON.parse(localStorage.getItem('mk_day')||'{}'),
+      ans_overrides:{}
+    });
+    setSyncDot(res&&res.status==='ok'?'ok':'err');
+  }catch(e){setSyncDot('err');}
+}
+async function loadFromGas(){
+  if(!gasUrl)return false;
+  setSyncDot('busy');
+  try{
+    const d=await gasGet('load');
+    if(!d||d.status==='error'){setSyncDot('err');return false;}
+    if(d.progress&&d.progress!=='{}')localStorage.setItem('mk_prog',d.progress);
+    if(d.attempts&&d.attempts!=='[]')localStorage.setItem('mk_att',d.attempts);
+    if(d.day&&d.day!=='{}')localStorage.setItem('mk_day',d.day);
+    if(d.csv_file_id)localStorage.setItem('mk_csv_file_id',d.csv_file_id);
+    setSyncDot('ok');return true;
+  }catch(e){setSyncDot('err');return false;}
+}
+async function loadCsvFromGas(){
+  if(!gasUrl)return false;
+  try{
+    const r=await fetch(gasUrl+'?action=csv&mode=mitsuki',{redirect:'follow'});
+    if(!r.ok)return false;
+    const text=await r.text();
+    if(!text||text.trim().startsWith('{'))return false;
+    const result=Papa.parse(text,{header:true,skipEmptyLines:true});
+    const qs=result.data.filter(q=>q['問題文']);
+    if(!qs.length)return false;
+    questions=qs;return true;
+  }catch(e){return false;}
+}
+async function autoLoadFromGas(){
+  const st=document.getElementById('gas-load-status');
+  st.textContent='☁️ 接続中...';st.style.color='var(--muted)';
+  await loadFromGas();
+  const ok=await loadCsvFromGas();
+  if(ok){st.textContent='✅ 読み込み完了！';st.style.color='var(--ok)';setTimeout(init,600);}
+  else{st.textContent='❌ 読み込み失敗。設定を確認してください。';st.style.color='var(--ng)';}
+}
+function queueSync(){if(!gasUrl)return;clearTimeout(syncTimer);setSyncDot('busy');syncTimer=setTimeout(syncToGas,3000);}
+async function manualSync(){if(!gasUrl){openSettings();return;}await syncToGas();}
+
+function openSettings(){
+  document.getElementById('set-gas-url').value=gasUrl;
+  document.getElementById('set-csv-id').value=localStorage.getItem('mk_csv_file_id')||'';
+  document.getElementById('settings-msg').textContent='';
+  document.getElementById('settings-modal').classList.add('open');
+}
+function closeSettings(){document.getElementById('settings-modal').classList.remove('open');}
+async function testGas(){
+  const url=document.getElementById('set-gas-url').value.trim();
+  const msg=document.getElementById('settings-msg');
+  if(!url){msg.textContent='URLを入力してください';return;}
+  msg.style.color='var(--muted)';msg.textContent='🔌 テスト中...';
+  try{
+    const r=await fetch(url+'?action=ping',{redirect:'follow'});
+    const d=await r.json();
+    if(d.status==='ok'){msg.style.color='var(--ok)';msg.textContent='✅ 接続成功！';}
+    else{msg.style.color='var(--ng)';msg.textContent='❌ エラー';}
+  }catch(e){msg.style.color='var(--ng)';msg.textContent='❌ 接続失敗';}
+}
+async function saveSettings(){
+  gasUrl=document.getElementById('set-gas-url').value.trim();
+  const csvId=document.getElementById('set-csv-id').value.trim();
+  localStorage.setItem('mk_gas_url',gasUrl);
+  if(csvId){
+    localStorage.setItem('mk_csv_file_id',csvId);
+    if(gasUrl)try{await gasPost({action:'save',csv_file_id:csvId});}catch(e){}
+  }
+  closeSettings();
+  const ga=document.getElementById('gas-load-area');
+  if(ga)ga.style.display=gasUrl?'':'none';
+  const sb=document.getElementById('sync-btn');
+  if(sb)sb.style.display=gasUrl?'':'none';
+  if(questions.length){await loadFromGas();updateHdr();renderList();renderDash();await syncToGas();}
+}
+async function doReset(){
+  if(!confirm('みつき一問一答の学習記録をリセットしますか？'))return;
+  ['mk_prog','mk_att','mk_day'].forEach(k=>localStorage.removeItem(k));
+  if(gasUrl)try{await gasPost({action:'reset'});}catch(e){}
+  updateHdr();renderList();renderDash();
+  closeSettings();
+  alert('リセット完了！');
+}
+
+// =====================================================================
+// UTILITIES
+// =====================================================================
+function qid(q){
+  const s=q['問題文']||'';
+  return 'mk_'+s.replace(/\s/g,'').substring(0,25);
+}
+function sbadge(s){return{計画:'bp',法規:'bl',構造:'bs',施工:'bc'}[s]||'';}
+function getAns(q){
+  const ov=JSON.parse(localStorage.getItem('mk_ans_ov')||'{}')[qid(q)];
+  if(ov)return ov;
+  const a=(q['正答']||'').trim();
+  if(a&&/^[1-5]$/.test(a))return parseInt(a);
+  return null;
+}
+
+// =====================================================================
+// FILTER
+// =====================================================================
+function setSubj(btn,s){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  btn.classList.add('active');
+  fSubj=s;
+  applyFilter();
+}
+function setUnitFilter(v){
+  fUnit=v;applyFilter();
+}
+function resetFilters(){
+  fSubj='';fUnit='';
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  document.querySelector('.chip').classList.add('active');
+  document.getElementById('unit-sel').value='';
+  applyFilter();
+}
+function applyFilter(){renderList();}
+function getPool(){
+  let p=questions;
+  if(fSubj)p=p.filter(q=>q['科目']===fSubj);
+  if(fUnit)p=p.filter(q=>(q['単元']||'')===fUnit);
+  return p;
+}
+
+// =====================================================================
+// HEADER
+// =====================================================================
+function updateHdr(){
+  const p=getProg(),ks=Object.keys(p);
+  const done=ks.length;
+  const cor=ks.filter(k=>p[k].last_result==='○').length;
+  const delta=ks.filter(k=>p[k].last_confidence_low).length;
+  const acc=done?Math.round(cor/done*100)+'%':'-';
+  const day=getDay();
+  document.getElementById('h-total').textContent=questions.length;
+  document.getElementById('h-done').textContent=done;
+  document.getElementById('h-acc').textContent=acc;
+  document.getElementById('h-delta').textContent=delta;
+  document.getElementById('h-streak').textContent=day.streak;
+}
+
+// =====================================================================
+// TAB
+// =====================================================================
+function switchTab(tab){
+  activeTab=tab;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  ['list','quiz','dash','unit'].forEach(v=>{
+    const el=document.getElementById('view-'+v);
+    if(el)el.style.display='none';
+  });
+  document.getElementById('filter-bar').style.display=(tab==='dash'||tab==='unit')?'none':'flex';
+  if(tab==='list'){document.getElementById('view-list').style.display='block';renderList();}
+  else if(tab==='quiz'||tab==='weak'){
+    sessType=tab==='weak'?'weak':'normal';
+    document.getElementById('view-quiz').style.display='block';
+    startSess();
+  }
+  else if(tab==='dash'){document.getElementById('view-dash').style.display='block';renderDash();}
+  else if(tab==='unit'){document.getElementById('view-unit').style.display='block';renderUnit();}
+}
+
+// =====================================================================
+// LIST
+// =====================================================================
+function renderList(){
+  const prog=getProg(),pool=getPool(),wrap=document.getElementById('q-list');
+  if(!pool.length){wrap.innerHTML='<div class="empty"><div class="empty-icon">🔍</div><p>該当する問題がありません</p></div>';return;}
+  wrap.innerHTML=pool.map((q,i)=>{
+    const p=prog[qid(q)];
+    const lr=p?p.last_result:'';
+    const cl=p&&p.last_confidence_low;
+    const ico=lr==='○'?'✅':lr==='×'?'❌':'⬜';
+    const rc=lr==='○'?'ok-row':lr==='×'?'ng-row':'';
+    const dlr=cl?' dl-row':'';
+    const dlt=cl?`<span class="badge bd">△</span>`:'';
+    const nt=p&&p.note?'📝':'';
+    const uname=(q['単元']||'').replace(/【.*?】/,'').substring(0,12);
+    const txt=(q['問題文']||'').substring(0,50)+((q['問題文']||'').length>50?'…':'');
+    const atc=p&&p.attempt_count>0?p.attempt_count:0;
+    const crc=p&&p.correct_count>0?p.correct_count:0;
+    const pct=atc>0?Math.round(crc/atc*100):null;
+    const pctColor=pct===null?'var(--muted)':pct>=70?'#34d399':pct>=40?'#fbbf24':'#f87171';
+    const statsStr=atc>0?`<span style="font-size:.65rem;color:${pctColor};font-weight:700">${crc}/${atc}(${pct}%)</span>`:'';
+    return`<div class="q-row ${rc}${dlr}" onclick="openFromList(${i})">
+      <span class="q-num">${ico} ${q['科目']}<br><small>${uname}</small></span>
+      <span class="q-txt">${txt} ${nt}</span>
+      <span style="display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex-shrink:0">
+        <span class="badge ${sbadge(q['科目'])}">${q['科目']}</span>${dlt}${statsStr}
+      </span></div>`;
+  }).join('');
+}
+
+function openFromList(idx){
+  const pool=getPool();
+  sessType='browse';
+  sess={qs:pool.slice(idx),idx:0,res:[],done:false};
+  answered=false;deltaOn=false;noteOpen=false;selOpt=0;
+  activeTab='quiz';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-quiz').classList.add('active');
+  document.getElementById('view-list').style.display='none';
+  document.getElementById('view-quiz').style.display='block';
+  document.getElementById('filter-bar').style.display='flex';
+  document.getElementById('mode-banner').innerHTML=
+    `<div class="mode-banner">📋 一覧ブラウジング（${idx+1}問目〜 全${pool.length}問）</div>`;
+  document.getElementById('sess-hdr').style.display='flex';
+  document.getElementById('q-card').style.display='block';
+  document.getElementById('after-ans').style.display='none';
+  document.getElementById('session-end').style.display='none';
+  renderQ();
+}
+
+// =====================================================================
+// SESSION
+// =====================================================================
+function generateSess(type){
+  const prog=getProg();
+  let pool=getPool();
+  if(type==='weak'){
+    pool=pool.filter(q=>{const p=prog[qid(q)];return p&&(p.last_confidence_low||p.last_result==='×');});
+    if(!pool.length)return[];
+  }
+  function score(q){
+    const p=prog[qid(q)];
+    if(!p||!p.attempt_count)return{q,rank:4,age:0};
+    const acc=p.attempt_count>0?p.correct_count/p.attempt_count:0;
+    const age=Date.now()-new Date(p.last_attempt_at||0).getTime();
+    if(p.last_confidence_low)return{q,rank:1,age};
+    if(p.last_result==='×')return{q,rank:2,age};
+    if(p.attempt_count>=3&&acc<0.7)return{q,rank:3,age};
+    return{q,rank:5,age};
+  }
+  const scored=pool.map(score).sort((a,b)=>a.rank-b.rank||b.age-a.age);
+  if(type==='weak')return scored.slice(0,N).map(s=>s.q);
+  const seen=new Set(),pick=[];
+  const add=q=>{const id=qid(q);if(!seen.has(id)){seen.add(id);pick.push(q);}};
+  scored.filter(s=>s.rank<=2).slice(0,3).forEach(s=>add(s.q));
+  scored.filter(s=>s.rank===4).slice(0,1).forEach(s=>add(s.q));
+  scored.filter(s=>s.rank===5).sort((a,b)=>b.age-a.age).slice(0,1).forEach(s=>add(s.q));
+  for(const s of scored){if(pick.length>=N)break;add(s.q);}
+  return pick.slice(0,N);
+}
+
+function startSess(){
+  const qs=generateSess(sessType);
+  if(!qs.length){
+    document.getElementById('mode-banner').innerHTML=sessType==='weak'
+      ?'<div class="mode-banner">🎉 弱点問題なし！</div>'
+      :'<div class="mode-banner">⚠️ 条件に合う問題がありません。</div>';
+    document.getElementById('sess-hdr').style.display='none';
+    document.getElementById('q-card').style.display='none';
+    document.getElementById('after-ans').style.display='none';
+    document.getElementById('session-end').style.display='none';
+    return;
+  }
+  sess={qs,idx:0,res:[],done:false};
+  answered=false;deltaOn=false;noteOpen=false;selOpt=0;
+  const unitLabel=fUnit?`🎬 ${fUnit.replace(/【.*?】/,'')}`:'';
+  const weakLabel=sessType==='weak'?'△ 弱点モード':'';
+  document.getElementById('mode-banner').innerHTML=
+    (weakLabel||unitLabel)?`<div class="mode-banner">${[weakLabel,unitLabel].filter(Boolean).join('　')}</div>`:'';
+  document.getElementById('sess-hdr').style.display='flex';
+  document.getElementById('q-card').style.display='block';
+  document.getElementById('after-ans').style.display='none';
+  document.getElementById('session-end').style.display='none';
+  renderQ();
+}
+
+function renderQ(){
+  answered=false;selOpt=0;deltaOn=false;
+  const q=sess.qs[sess.idx];
+  const p=getProg()[qid(q)];
+
+  // Dots
+  document.getElementById('sess-dots').innerHTML=sess.qs.map((_,i)=>{
+    let c='';
+    if(i<sess.res.length){const r=sess.res[i];c=r.cl?'dl':r.ok?'ok':'ng';}
+    else if(i===sess.idx)c='cur';
+    return`<div class="dot ${c}"></div>`;
+  }).join('');
+  document.getElementById('sess-lbl').textContent=`${sess.idx+1} / ${sess.qs.length}問`;
+
+  // Header
+  const uname=(q['単元']||'').replace(/【.*?】/,'');
+  let statsHtml='';
+  if(p&&p.attempt_count>0){
+    const pct=Math.round(p.correct_count/p.attempt_count*100);
+    const col=pct>=70?'#34d399':pct>=40?'#fbbf24':'#f87171';
+    statsHtml=`<span style="font-size:.72rem;font-weight:700;padding:2px 7px;border-radius:4px;background:rgba(148,163,184,.12);color:${col}">${p.correct_count}/${p.attempt_count}(${pct}%)</span>`;
+  }
+  document.getElementById('q-hdr').innerHTML=`
+    <span class="badge ${sbadge(q['科目'])}">${q['科目']}</span>
+    <span class="badge bm">🎬</span>
+    <span class="q-unit">${uname}</span>
+    ${p&&p.last_confidence_low?'<span class="badge bd">△ 前回自信なし</span>':''}
+    ${statsHtml}`;
+
+  document.getElementById('q-body').textContent=q['問題文']||'';
+
+  // Options ○×
+  const o1=q['選択肢1']||'○';
+  const o2=q['選択肢2']||'×';
+  document.getElementById('opts').innerHTML=`
+    <div class="option" id="o1" onclick="pick(1)">
+      <div class="opt-mark">⭕</div>
+      <div class="opt-txt">${o1}</div>
+    </div>
+    <div class="option" id="o2" onclick="pick(2)">
+      <div class="opt-mark">❌</div>
+      <div class="opt-txt">${o2}</div>
+    </div>`;
+
+  document.getElementById('after-ans').style.display='none';
+  document.getElementById('btn-skip').style.display='';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// =====================================================================
+// ANSWER
+// =====================================================================
+function pick(n){
+  if(answered)return;
+  selOpt=n;
+  document.querySelectorAll('.option').forEach(o=>o.classList.remove('sel'));
+  const el=document.getElementById('o'+n);if(el)el.classList.add('sel');
+  submit();
+}
+
+function submit(){
+  if(answered||!selOpt)return;
+  answered=true;
+  const q=sess.qs[sess.idx];
+  const cor=getAns(q);
+  const ok=cor!==null&&selOpt===cor;
+  const unknown=cor===null;
+  const id=qid(q);
+
+  document.querySelectorAll('.option').forEach(o=>o.classList.add('disabled'));
+  if(cor!==null){const e=document.getElementById('o'+cor);if(e)e.classList.add('c-opt');}
+  if(!ok&&!unknown){const e=document.getElementById('o'+selOpt);if(e)e.classList.add('w-opt');}
+
+  const prog=getProg();
+  if(!prog[id])prog[id]={attempt_count:0,correct_count:0,last_result:null,last_confidence_low:false,note:'',last_attempt_at:null};
+  const ent=prog[id];
+  if(!unknown){
+    ent.attempt_count++;
+    if(ok)ent.correct_count++;
+    ent.last_result=ok?'○':'×';
+    ent.last_attempt_at=new Date().toISOString();
+    saveProg(prog);
+  }
+  if(!unknown)addAtt({ts:new Date().toISOString(),qid:id,ok,cl:ent.last_confidence_low});
+
+  const day=getDay();
+  day.tot++;
+  if(ok){day.cor++;day.streak++;}else if(!unknown){day.streak=0;}
+  saveDay(day);
+  updateHdr();
+  showAfter(ok,cor,q,ent,unknown);
+  showCombo(day.streak);
+  queueSync();
+}
+
+function showAfter(ok,cor,q,ent,unknown){
+  const rw=document.getElementById('result-wrap');
+  if(unknown){
+    const qId=qid(q);
+    rw.innerHTML=`<div class="rbanner" style="background:var(--surf2);border:1px solid var(--border);flex-direction:column;align-items:flex-start;gap:10px">
+      <div style="display:flex;align-items:center;gap:10px"><span class="ricon">📖</span><div class="rtxt"><h3>解説を確認</h3><p>正答を登録すると次回から自動判定されます</p></div></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:0 4px">
+        <span style="font-size:.8rem;color:var(--muted)">正答：</span>
+        ${[1,2].map(n=>`<button class="btn btn-ghost" style="min-width:44px;padding:6px 10px" onclick="recordAnsOv('${qId}',${n},this,${selOpt})">${n===1?'○':'×'}</button>`).join('')}
+      </div></div>`;
+  }else{
+    rw.innerHTML=ok
+      ?`<div class="rbanner rok"><span class="ricon">⭕</span><div class="rtxt"><h3>正解！</h3><p>${cor===1?'○が正解':'×が正解'}</p></div></div>`
+      :`<div class="rbanner rng"><span class="ricon">❌</span><div class="rtxt"><h3>不正解</h3><p>正解は${cor===1?'○':'×'}でした</p></div></div>`;
+  }
+
+  deltaOn=ent.last_confidence_low;updDelta();
+
+  const note=ent.note||'';
+  document.getElementById('note-ta').value=note;
+  const tog=document.getElementById('note-tog'),lbl=document.getElementById('note-lbl');
+  if(note){tog.classList.add('has-note');lbl.textContent='📝 メモあり';}
+  else{tog.classList.remove('has-note');lbl.textContent='📝 メモ（任意）';}
+  document.getElementById('note-body').classList.remove('open');
+  document.getElementById('note-arrow').textContent='▼';
+  document.getElementById('note-saved').style.display='none';
+  noteOpen=false;
+
+  const expl=q['解説']||'';
+  document.getElementById('expl-wrap').innerHTML=expl?`
+    <div class="expl">
+      <button class="expl-tog" onclick="togExpl(this)">📖 解説を見る <span>▼</span></button>
+      <div class="expl-body">${expl.replace(/\n/g,'<br>')}</div>
+    </div>`:'';
+
+  const isLast=sess.idx>=sess.qs.length-1;
+  document.getElementById('btn-next').textContent=isLast?'結果を見る →':'次の問題 →';
+  document.getElementById('after-ans').style.display='block';
+  document.getElementById('btn-skip').style.display='none';
+}
+
+function recordAnsOv(id,n,btn,userSel){
+  const d=JSON.parse(localStorage.getItem('mk_ans_ov')||'{}');
+  d[id]=n;localStorage.setItem('mk_ans_ov',JSON.stringify(d));
+  document.querySelectorAll('.option').forEach(o=>o.classList.remove('c-opt','w-opt'));
+  const ce=document.getElementById('o'+n);if(ce)ce.classList.add('c-opt');
+  const ok2=userSel===n;
+  if(!ok2){const we=document.getElementById('o'+userSel);if(we)we.classList.add('w-opt');}
+  const rw=document.getElementById('result-wrap');
+  const div=rw.querySelector('.rbanner');
+  if(div){
+    const h=rw.querySelector('h3'),p=rw.querySelector('p');
+    if(h)h.textContent=ok2?'正解！':'不正解';
+    if(p)p.textContent=ok2?`正答: ${n===1?'○':'×'}（登録）`:`正解は${n===1?'○':'×'}でした（登録）`;
+    div.className='rbanner '+(ok2?'rok':'rng');
+  }
+  const prog=getProg();
+  const ent=prog[id]||{attempt_count:0,correct_count:0,last_result:null,last_confidence_low:false,note:'',last_attempt_at:null};
+  ent.attempt_count++;if(ok2)ent.correct_count++;ent.last_result=ok2?'○':'×';ent.last_attempt_at=new Date().toISOString();
+  prog[id]=ent;saveProg(prog);
+  const day=getDay();day.tot++;if(ok2){day.cor++;day.streak++;}else{day.streak=0;}saveDay(day);
+  updateHdr();queueSync();
+}
+
+function toggleDelta(){
+  if(!answered)return;
+  deltaOn=!deltaOn;updDelta();
+  const id=qid(sess.qs[sess.idx]);
+  const prog=getProg();
+  if(prog[id]){prog[id].last_confidence_low=deltaOn;saveProg(prog);}
+  updateHdr();
+}
+function updDelta(){
+  const b=document.getElementById('delta-btn');
+  b.className='delta-btn'+(deltaOn?' on':'');
+  b.textContent=deltaOn?'△ 自信なし（ON）':'△ 自信なし';
+}
+
+function toggleNote(){
+  noteOpen=!noteOpen;
+  document.getElementById('note-body').classList.toggle('open',noteOpen);
+  document.getElementById('note-arrow').textContent=noteOpen?'▲':'▼';
+  if(noteOpen)setTimeout(()=>document.getElementById('note-ta').focus(),100);
+}
+function saveNote(){
+  if(!answered)return;
+  const id=qid(sess.qs[sess.idx]);
+  const note=document.getElementById('note-ta').value;
+  const prog=getProg();
+  if(prog[id]){prog[id].note=note;saveProg(prog);}
+  const lbl=document.getElementById('note-lbl'),tog=document.getElementById('note-tog');
+  if(note){lbl.textContent='📝 メモあり';tog.classList.add('has-note');}
+  else{lbl.textContent='📝 メモ（任意）';tog.classList.remove('has-note');}
+  const sv=document.getElementById('note-saved');
+  sv.style.display='block';setTimeout(()=>{sv.style.display='none';},1400);
+}
+
+function togExpl(btn){
+  const body=btn.nextElementSibling;const open=body.classList.toggle('open');
+  const arr=btn.querySelector('span');if(arr)arr.textContent=open?'▲':'▼';
+}
+
+function skipQ(){
+  if(answered)return;
+  if(sess.idx>=sess.qs.length-1){if(sessType==='browse'){switchTab('list');return;}showSessEnd();return;}
+  sess.idx++;answered=false;deltaOn=false;selOpt=0;
+  document.getElementById('after-ans').style.display='none';renderQ();
+}
+
+function nextQ(){
+  const prog=getProg(),q=sess.qs[sess.idx],p=prog[qid(q)];
+  sess.res.push({ok:p?p.last_result==='○':false,cl:p?p.last_confidence_low:false,q});
+  if(sess.idx>=sess.qs.length-1){if(sessType==='browse'){switchTab('list');return;}showSessEnd();return;}
+  sess.idx++;answered=false;deltaOn=false;selOpt=0;
+  document.getElementById('after-ans').style.display='none';
+  document.getElementById('btn-skip').style.display='';
+  renderQ();
+}
+
+function showSessEnd(){
+  document.getElementById('sess-hdr').style.display='none';
+  document.getElementById('q-card').style.display='none';
+  document.getElementById('after-ans').style.display='none';
+  const cor=sess.res.filter(r=>r.ok).length;
+  const tot=sess.res.length;
+  const dcnt=sess.res.filter(r=>r.cl).length;
+  const pct=Math.round(cor/tot*100);
+  const sc=document.getElementById('se-score');
+  sc.textContent=`${cor} / ${tot}`;
+  sc.style.color=pct>=80?'var(--ok)':pct>=50?'var(--warn)':'var(--ng)';
+  document.getElementById('se-lbl-el').textContent=`正解率 ${pct}%${dcnt?` ／ △ ${dcnt}問`:''}`;
+  document.getElementById('se-cards').innerHTML=sess.res.map(r=>{
+    const ico=r.ok?'⭕':'❌';const cls=r.ok?'ok':'ng';
+    const dlt=r.cl?` <span style="color:var(--delta);font-size:.78rem">△</span>`:'';
+    const uname=(r.q['単元']||'').replace(/【.*?】/,'').substring(0,12);
+    return`<div class="se-card">
+      <div class="se-icon">${ico}</div>
+      <div class="se-info"><div class="se-meta">${r.q['科目']} / ${uname}</div><div style="font-size:.8rem">${(r.q['問題文']||'').substring(0,35)}…</div></div>
+      <div class="se-res ${cls}">${r.ok?'正解':'不正解'}${dlt}</div></div>`;
+  }).join('');
+  document.getElementById('session-end').style.display='block';
+  document.getElementById('mode-banner').innerHTML='';
+  window.scrollTo({top:0,behavior:'smooth'});
+  renderDash();
+}
+
+function showCombo(streak){
+  if(streak<3)return;
+  const msgs={3:'🔥 3連続！',5:'⚡ 5連続！',10:'🌟 10連続！',20:'🏆 20連続！神業！'};
+  const msg=msgs[streak]||(streak%5===0?`🔥 ${streak}連続！`:null);
+  if(!msg)return;
+  const t=document.getElementById('combo-toast');
+  t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2000);
+}
+
+// =====================================================================
+// DASHBOARD
+// =====================================================================
+function getDailyGoal(){return parseInt(localStorage.getItem('mk_goal')||'20',10);}
+function promptGoal(){const v=prompt('今日の目標問題数',getDailyGoal());const n=parseInt(v,10);if(!isNaN(n)&&n>0){localStorage.setItem('mk_goal',String(n));renderDash();}}
+
+function renderDash(){
+  if(!questions.length)return;
+  const prog=getProg(),ks=Object.keys(prog);
+  const tot=questions.length,done=ks.length;
+  const cor=ks.filter(k=>prog[k].last_result==='○').length;
+  const delta=ks.filter(k=>prog[k].last_confidence_low).length;
+  const acc=done?Math.round(cor/done*100):0;
+  const day=getDay();
+  const days=Math.ceil((EXAM-new Date())/86400000);
+  const goal=getDailyGoal();
+  const dayPct=Math.min(100,Math.round(day.tot/goal*100));
+  const dayAcc=day.tot>0?Math.round(day.cor/day.tot*100):null;
+  const dayAccColor=dayAcc===null?'var(--muted)':dayAcc>=70?'#34d399':dayAcc>=40?'#fbbf24':'#f87171';
+
+  document.getElementById('today-card').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-weight:700;font-size:.92rem;">📅 今日の進捗</span>
+      <button onclick="promptGoal()" style="background:none;border:1px solid rgba(148,163,184,.3);color:var(--muted);font-size:.72rem;padding:3px 8px;border-radius:6px;cursor:pointer;font-family:'Noto Sans JP',sans-serif">目標: ${goal}問 ✏️</button>
+    </div>
+    <div style="display:flex;gap:16px;margin-bottom:10px;">
+      <div style="text-align:center;"><div style="font-size:1.6rem;font-weight:900;color:var(--acc)">${day.tot}</div><div style="font-size:.7rem;color:var(--muted)">解答数</div></div>
+      <div style="text-align:center;"><div style="font-size:1.6rem;font-weight:900;color:${dayAccColor}">${dayAcc!==null?dayAcc+'%':'-'}</div><div style="font-size:.7rem;color:var(--muted)">正解率</div></div>
+      <div style="text-align:center;"><div style="font-size:1.6rem;font-weight:900;color:#f59e0b">${day.streak}</div><div style="font-size:.7rem;color:var(--muted)">🔥 連続</div></div>
+    </div>
+    <div style="background:rgba(148,163,184,.15);border-radius:5px;height:9px;overflow:hidden;">
+      <div style="height:100%;width:${dayPct}%;background:${dayPct>=100?'#34d399':'linear-gradient(90deg,var(--acc),var(--acc2))'};border-radius:5px;transition:width .4s;"></div>
+    </div>
+    <div style="font-size:.7rem;color:var(--muted);margin-top:4px;text-align:right;">${day.tot}/${goal}問 (${dayPct}%${dayPct>=100?' 🎉 達成！':''})</div>`;
+
+  // 前回問題
+  const atts=JSON.parse(localStorage.getItem('mk_att')||'[]');
+  const lastAtt=atts.length?atts[atts.length-1]:null;
+  const lastQ=lastAtt?questions.find(q=>qid(q)===lastAtt.qid):null;
+  if(lastQ){
+    document.getElementById('last-q-card').innerHTML=`
+      <div style="background:rgba(192,132,252,.08);border:1px solid rgba(192,132,252,.25);border-radius:14px;padding:14px 16px;margin-bottom:14px;">
+        <div style="font-size:.78rem;color:var(--muted);margin-bottom:6px;">📌 前回の問題</div>
+        <div style="font-size:.8rem;color:var(--muted);margin-bottom:8px;">${(lastQ['問題文']||'').substring(0,45)}…</div>
+        <button onclick="openFromList(${getPool().findIndex(q=>qid(q)===lastAtt.qid)})" style="font-size:.75rem;padding:5px 12px;border-radius:8px;background:var(--acc);color:#fff;border:none;cursor:pointer;font-weight:700;font-family:'Noto Sans JP',sans-serif">▶ 続きから</button>
+      </div>`;
+  }else{document.getElementById('last-q-card').innerHTML='';}
+
+  document.getElementById('dash-grid').innerHTML=`
+    <div class="dash-card"><div class="big">${tot}</div><div class="lbl">総問題数</div></div>
+    <div class="dash-card"><div class="big">${done}</div><div class="lbl">解答済み</div></div>
+    <div class="dash-card"><div class="big">${acc}%</div><div class="lbl">直近正答率</div></div>
+    <div class="dash-card"><div class="big dc">${delta}</div><div class="lbl">△ 自信なし</div></div>
+    <div class="dash-card"><div class="big" style="color:#f59e0b">${day.streak}</div><div class="lbl">🔥 連続正解</div></div>
+    <div class="dash-card"><div class="big" style="color:#a78bfa">${days}</div><div class="lbl">📅 試験まで</div></div>`;
+
+  // 科目別
+  const subjs=['計画','法規','構造','施工'];
+  document.getElementById('subj-bars').innerHTML=subjs.map(s=>{
+    const qs=questions.filter(q=>q['科目']===s);
+    if(!qs.length)return'';
+    const qids=qs.map(q=>qid(q));
+    const sd=qids.filter(k=>prog[k]).length;
+    const sc=qids.filter(k=>prog[k]&&prog[k].last_result==='○').length;
+    const sdl=qids.filter(k=>prog[k]&&prog[k].last_confidence_low).length;
+    const sa=sd?Math.round(sc/sd*100):0;
+    const sp=qs.length?Math.round(sd/qs.length*100):0;
+    return`<div class="sbar-row">
+      <div class="sbar-lbl"><span>${s} <small style="color:var(--muted)">(${sd}/${qs.length}) △${sdl}</small></span><span>正答率 <b>${sa}%</b> | 進捗 ${sp}%</span></div>
+      <div class="sbar"><div class="sbar-fill" style="width:${sp}%"></div></div></div>`;
+  }).join('');
+
+  // 単元別
+  const units=[...new Set(questions.map(q=>q['単元']||'').filter(Boolean))].sort();
+  document.getElementById('unit-bars').innerHTML=units.map(u=>{
+    const qs=questions.filter(q=>(q['単元']||'')===u);
+    const qids=qs.map(q=>qid(q));
+    const ud=qids.filter(k=>prog[k]).length;
+    const uc=qids.filter(k=>prog[k]&&prog[k].last_result==='○').length;
+    const ua=ud?Math.round(uc/ud*100):0;
+    const up=qs.length?Math.round(ud/qs.length*100):0;
+    const accColor=ua>=80?'var(--ok)':ua>=60?'var(--warn)':'var(--ng)';
+    return`<div class="sbar-row">
+      <div class="sbar-lbl"><span>${u.replace(/【.*?】/,'')} <small style="color:var(--muted)">(${ud}/${qs.length})</small></span><span>正答率 <b style="color:${ud?accColor:'var(--muted)'}">${ud?ua+'%':'-'}</b></span></div>
+      <div class="sbar"><div class="sbar-fill" style="width:${up}%"></div></div></div>`;
+  }).join('');
+}
+
+// =====================================================================
+// UNIT VIEW
+// =====================================================================
+function renderUnit(){
+  const prog=getProg();
+  const subjs=['計画','法規','構造','施工'];
+  const subjEmoji={計画:'🏛',法規:'⚖️',構造:'🏗',施工:'🔨'};
+  const bySubj={};
+  subjs.forEach(s=>{bySubj[s]=[];});
+  const units=[...new Set(questions.map(q=>q['単元']||'').filter(Boolean))].sort();
+  units.forEach(u=>{
+    const qs=questions.filter(q=>(q['単元']||'')===u);
+    if(!qs.length)return;
+    const subj=qs[0]['科目']||'その他';
+    if(!bySubj[subj])bySubj[subj]=[];
+    bySubj[subj].push(u);
+  });
+
+  const html=subjs.filter(s=>bySubj[s]&&bySubj[s].length).map(subj=>{
+    const isOpen=unitGroupOpen[subj]!==false;
+    let sTotal=0,sDone=0;
+    const items=bySubj[subj].map(u=>{
+      const qs=questions.filter(q=>(q['単元']||'')===u);
+      const qids=qs.map(q=>qid(q));
+      const done=qids.filter(k=>prog[k]).length;
+      const cor=qids.filter(k=>prog[k]&&prog[k].last_result==='○').length;
+      const dl=qids.filter(k=>prog[k]&&prog[k].last_confidence_low).length;
+      const acc=done?Math.round(cor/done*100):0;
+      const pct=qs.length?Math.round(done/qs.length*100):0;
+      const accColor=acc>=80?'var(--ok)':acc>=60?'var(--warn)':'var(--ng)';
+      sTotal+=qs.length;sDone+=done;
+      return`<div class="unit-item" onclick="jumpToUnit('${u.replace(/'/g,"\\'")}','${subj}')">
+        <div class="unit-name">🎬 ${u.replace(/【.*?】/,'')}${dl?`<span style="color:var(--delta);font-size:.7rem;margin-left:5px">△${dl}</span>`:''}</div>
+        <div class="unit-stats">
+          <div class="unit-cnt">${done}/${qs.length}問</div>
+          <div class="unit-acc" style="color:${done?accColor:'var(--muted)'}">${done?acc+'%':'-'}</div>
+          <div class="unit-bar"><div class="unit-bar-fill" style="width:${pct}%"></div></div>
+        </div></div>`;
+    }).join('');
+    const sPct=sTotal?Math.round(sDone/sTotal*100):0;
+    return`<div class="unit-group">
+      <div class="unit-group-title" onclick="toggleUnitGroup('${subj}',this)">
+        <span>${subjEmoji[subj]} <span style="color:var(--acc)">${subj}</span></span>
+        <span style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:.72rem;color:var(--muted);font-weight:400">${sDone}/${sTotal}問 ${sPct}%</span>
+          <span id="ug-arrow-${subj}" style="font-size:.75rem;color:var(--muted);transition:transform .2s;transform:${isOpen?'':'rotate(-90deg)'}">▼</span>
+        </span>
+      </div>
+      <div class="unit-group-body${isOpen?' open':''}" id="ug-body-${subj}">${items}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('view-unit').innerHTML=html||'<div class="empty"><div class="empty-icon">🎬</div><p>単元データがありません</p></div>';
+}
+
+function toggleUnitGroup(subj,el){
+  const body=document.getElementById('ug-body-'+subj);
+  const arrow=document.getElementById('ug-arrow-'+subj);
+  if(!body)return;
+  const isOpen=body.classList.toggle('open');
+  unitGroupOpen[subj]=isOpen;
+  if(arrow)arrow.style.transform=isOpen?'':'rotate(-90deg)';
+}
+
+function jumpToUnit(unit,subj){
+  fSubj=subj;fUnit=unit;
+  document.querySelectorAll('.chip').forEach(c=>{c.classList.remove('active');const oc=c.getAttribute('onclick')||'';if(oc.includes(`'${subj}'`))c.classList.add('active');});
+  document.getElementById('unit-sel').value=unit;
+  const pool=getPool();
+  if(!pool.length){alert('該当する問題がありません。');return;}
+  sessType='browse';
+  sess={qs:pool,idx:0,res:[],done:false};
+  answered=false;deltaOn=false;noteOpen=false;selOpt=0;
+  activeTab='quiz';
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-quiz').classList.add('active');
+  document.getElementById('view-unit').style.display='none';
+  document.getElementById('view-quiz').style.display='block';
+  document.getElementById('filter-bar').style.display='flex';
+  document.getElementById('mode-banner').innerHTML=
+    `<div class="mode-banner">🎬 ${unit.replace(/【.*?】/,'')}（全${pool.length}問）</div>`;
+  document.getElementById('sess-hdr').style.display='flex';
+  document.getElementById('q-card').style.display='block';
+  document.getElementById('after-ans').style.display='none';
+  document.getElementById('session-end').style.display='none';
+  renderQ();
+}
+
+// =====================================================================
+// 起動時
+// =====================================================================
+(function(){
+  if(gasUrl){
+    const ga=document.getElementById('gas-load-area');
+    if(ga)ga.style.display='';
+  } else {
+    const sb=document.getElementById('sync-btn');
+    if(sb)sb.style.display='none';
+  }
+})();
+</script>
+</body>
+</html>
